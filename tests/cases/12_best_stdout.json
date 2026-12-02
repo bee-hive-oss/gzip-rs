@@ -1,0 +1,8 @@
+{
+  "args": [
+    "-9",
+    "-c"
+  ],
+  "stdin": "aaaaaaaaaa\n",
+  "expect_exit": 0
+}

@@ -1,0 +1,7 @@
+{
+  "args": [
+    "-c"
+  ],
+  "stdin": "hello gzip\n",
+  "expect_exit": 0
+}

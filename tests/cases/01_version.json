@@ -1,0 +1,10 @@
+{
+  "args": [
+    "--version"
+  ],
+  "expect_exit": 0,
+  "stdout_contains": [
+    "gzip 1.15",
+    "Jean-loup Gailly"
+  ]
+}

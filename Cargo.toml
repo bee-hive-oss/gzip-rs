@@ -1,0 +1,11 @@
+[package]
+name = "gzip"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Faithful Rust port of GNU gzip 1.15"
+publish = false
+
+[[bin]]
+name = "gzip"
+path = "src/main.rs"

@@ -1,0 +1,7 @@
+{
+  "args": [
+    "-q",
+    "--definitely-not-a-real-flag"
+  ],
+  "expect_exit": 2
+}

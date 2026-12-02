@@ -1,0 +1,7 @@
+{
+  "args": [
+    "-cf"
+  ],
+  "stdin": "x\n",
+  "expect_exit": 0
+}

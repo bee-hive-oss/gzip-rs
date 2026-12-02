@@ -1,0 +1,9 @@
+{
+  "args": [
+    "-V"
+  ],
+  "expect_exit": 0,
+  "stdout_contains": [
+    "gzip 1.15"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "args": [
+    "-t"
+  ],
+  "stdin": "",
+  "expect_exit": 1
+}
