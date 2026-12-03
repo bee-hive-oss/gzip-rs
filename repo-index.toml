@@ -8,3 +8,11 @@ auto = true                       # automatic SCOREBOARD.md rows
 
 [tests]
 command = "./check.sh"            # the public test command, run on GitHub and on Levo
+
+[github_ci]
+reference = "/usr/local/bin/gzip"
+tool = "gzip 1.15"
+
+[github_ci.counts]
+GNU_SELFCHECK = { total = 34, min = 33 }
+GNU_TESTSUITE = { total = 34, min = 0 }
