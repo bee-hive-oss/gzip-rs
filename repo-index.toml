@@ -16,3 +16,8 @@ tool = "gzip 1.15"
 [github_ci.counts]
 GNU_SELFCHECK = { total = 34, min = 33 }
 GNU_TESTSUITE = { total = 34, min = 0 }
+
+[site]
+description = "A planned Rust port of GNU gzip."
+upstream = "GNU gzip 1.15"
+status = "planned"
