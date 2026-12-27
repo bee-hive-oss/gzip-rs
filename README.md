@@ -1,6 +1,13 @@
 # gzip-rs
 
+[![CI](https://img.shields.io/github/actions/workflow/status/bee-hive-oss/gzip-rs/.github/workflows/ci.yml?branch=main&label=CI)](https://github.com/bee-hive-oss/gzip-rs/blob/main/.github/workflows/ci.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+[![2/34](https://img.shields.io/badge/official_suite-2%2F34-yellow)](SCOREBOARD.md)
+
+Part of [Bee Hive OSS](https://beehive-oss.pages.dev).
+
 A faithful Rust port of [GNU gzip](https://www.gnu.org/software/gzip/) 1.15.
+The current official-suite score is 2/34. The full history is in [SCOREBOARD.md](SCOREBOARD.md).
 The program is meant to match GNU gzip: the same messages, exit codes, and
 files written. It does not add features beyond that port.
 
