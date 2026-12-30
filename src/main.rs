@@ -4,9 +4,10 @@
 //! option parsing and the rest of the tool.
 
 fn program_name() -> String {
-    std::env::args()
-        .next()
-        .unwrap_or_else(|| "gzip".to_string())
+    std::env::args_os().next().map_or_else(
+        || "gzip".to_string(),
+        |name| name.to_string_lossy().into_owned(),
+    )
 }
 
 fn version_text() -> &'static str {
@@ -15,6 +16,23 @@ fn version_text() -> &'static str {
 
 fn help_text() -> &'static str {
     include_str!("help.txt")
+}
+
+/// True when one of the names is given before a `--`. After it every argument is a file name.
+fn given(args: &[String], names: [&str; 2]) -> bool {
+    args.iter().take_while(|a| *a != "--").any(|a| names.contains(&a.as_str()))
+}
+
+/// Print a text and return the exit status. `print!` would panic on a full
+/// device or a closed pipe.
+fn print_text(mut out: impl std::io::Write, text: &str) -> i32 {
+    if let Err(err) = out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
+        let reason = err.to_string();
+        let reason = reason.split(" (os error").next().unwrap_or_default();
+        eprintln!("gzip: stdout: {reason}");
+        return 1;
+    }
+    0
 }
 
 /// Exit status after stopping on SIGTERM: 128 + 15.
@@ -206,32 +224,52 @@ fn compress_with_stop(
 }
 
 fn compress_stdin_to_stdout() -> i32 {
-    use std::io::{Read, Write};
+    use std::io::{IsTerminal, Read, Write};
+    if std::io::stdout().is_terminal() {
+        eprintln!(
+            "gzip: compressed data not written to a terminal. Use -f to force compression.\n\
+             For help, type: gzip -h"
+        );
+        return 1;
+    }
     let mut input = Vec::new();
-    if std::io::stdin().read_to_end(&mut input).is_err() {
+    if let Err(err) = std::io::stdin().read_to_end(&mut input) {
+        let reason = err.to_string();
+        let reason = reason.split(" (os error").next().unwrap_or_default();
+        eprintln!("\ngzip: stdin: {reason}");
         return 1;
     }
     let finished = compress_with_stop(&[input.as_slice()], None, OutputTarget::Stdout);
-    if std::io::stdout().write_all(&finished.output).is_err() {
+    // Without the flush, an error while writing the last bytes would get lost.
+    let mut stdout = std::io::stdout();
+    if let Err(err) = stdout.write_all(&finished.output).and_then(|()| stdout.flush()) {
+        let reason = err.to_string();
+        let reason = reason.split(" (os error").next().unwrap_or_default();
+        eprintln!("\ngzip: stdout: {reason}");
         return 1;
     }
     finished.exit_status
 }
 
+/// True for `gzip -c` alone. File operands are not supported yet. Ignoring them
+/// would compress stdin instead and report success.
+fn wants_stdin_to_stdout(args: &[String]) -> bool {
+    args.len() > 1 && args.iter().skip(1).all(|arg| arg == "-c")
+}
+
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
+    // Arguments are only compared with option names, so replaced bytes are harmless.
+    let args: Vec<String> = std::env::args_os()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
     let prog = program_name();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        print!("{}", help_text());
-        return;
+    if given(&args, ["--help", "-h"]) {
+        std::process::exit(print_text(std::io::stdout(), help_text()));
     }
-    if args.iter().any(|a| a == "--version" || a == "-V") {
-        print!("{}", version_text());
-        return;
+    if given(&args, ["--version", "-V"]) {
+        std::process::exit(print_text(std::io::stdout(), version_text()));
     }
-    if args.iter().skip(1).any(|a| a == "-c")
-        && !args.iter().skip(1).any(|a| a.starts_with('-') && a != "-c")
-    {
+    if wants_stdin_to_stdout(&args) {
         std::process::exit(compress_stdin_to_stdout());
     }
 
@@ -301,6 +339,23 @@ mod tests {
     }
 
     #[test]
+    fn options_end_at_two_dashes() {
+        let help = |line: &str| {
+            let args: Vec<String> = line.split(' ').map(str::to_string).collect();
+            given(&args, ["--help", "-h"])
+        };
+        assert!(help("x -c --help"));
+        assert!(!help("x -c -- --help"));
+    }
+
+    #[test]
+    fn a_failed_write_is_an_exit_status() {
+        assert_eq!(print_text(Vec::new(), "text"), 0);
+        // A slice that is too short stands for a full device.
+        assert_eq!(print_text([0u8; 2].as_mut_slice(), "text"), 1);
+    }
+
+    #[test]
     fn sigterm_flushes_buffered_output_instead_of_dropping_it() {
         let mut out = GzipOutput::new(OutputTarget::Stdout);
         out.accept(b"hello ");
@@ -341,6 +396,19 @@ mod tests {
         assert!(finished.removed_output);
         assert!(finished.output.is_empty());
         assert_eq!(finished.exit_status, SIGTERM_EXIT_STATUS);
+    }
+
+    #[test]
+    fn file_operands_are_not_ignored() {
+        let wants = |line: &str| {
+            let args: Vec<String> = line.split(' ').map(str::to_string).collect();
+            wants_stdin_to_stdout(&args)
+        };
+        assert!(wants("gzip -c"));
+        assert!(!wants("gzip"));
+        assert!(!wants("gzip -c file"));
+        assert!(!wants("gzip file -c"));
+        assert!(!wants("gzip -c -k"));
     }
 
     #[test]
