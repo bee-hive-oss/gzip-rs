@@ -120,12 +120,13 @@ impl GzipOutput {
             let end = (offset + 65535).min(input.len());
             self.push_stored_block(&input[offset..end], false);
             offset = end;
+            // Flush block by block, or `pending` holds a second copy of the output.
+            if self.pending.len() >= OUTPUT_FLUSH_THRESHOLD {
+                self.flush_pending();
+            }
         }
         self.crc = crc32_update(self.crc, input);
         self.isize = self.isize.wrapping_add(input.len() as u32);
-        if self.pending.len() >= OUTPUT_FLUSH_THRESHOLD {
-            self.flush_pending();
-        }
     }
 
     fn push_stored_block(&mut self, chunk: &[u8], last: bool) {
@@ -217,7 +218,7 @@ fn compress_with_stop(
     out.finish_normally();
     SigtermFinish {
         exit_status: 0,
-        output: out.committed.clone(),
+        output: std::mem::take(&mut out.committed),
         removed_output: false,
         flush_attempted: true,
     }
@@ -375,6 +376,16 @@ mod tests {
         assert!(out.pending.is_empty());
         let plain = inflate_stored_gzip(&finished.output).expect("flushed gzip member");
         assert_eq!(plain, b"hello world");
+    }
+
+    #[test]
+    fn a_large_input_does_not_pile_up_in_the_buffer() {
+        let input = vec![7; 1_000_000];
+        let mut out = GzipOutput::new(OutputTarget::Stdout);
+        out.accept(&input);
+        assert!(out.pending.capacity() < 200_000, "{}", out.pending.capacity());
+        out.finish_normally();
+        assert_eq!(inflate_stored_gzip(&out.committed).unwrap(), input);
     }
 
     #[test]
