@@ -18,6 +18,7 @@ GNU_SELFCHECK = { total = 34, min = 33 }
 GNU_TESTSUITE = { total = 34, min = 0 }
 
 [site]
-description = "A planned Rust port of GNU gzip."
+description = "A Rust port of GNU gzip."
 upstream = "GNU gzip 1.15"
-status = "planned"
+status = "in-progress"
+license = "GPL-3.0-or-later"
